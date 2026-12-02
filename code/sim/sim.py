@@ -436,8 +436,9 @@ class Supplier:
         ordered_on)``.
 
         Returns a list of the orders placed, one dict per supplier with ``supplier``,
-        ``product``, ``quantity``, ``unit_price``, ``cost`` (quantity x unit price) and
-        ``ordered_on`` — enough to track stock on order and spend.
+        ``product``, ``quantity``, ``unit_price``, ``cost`` (quantity x unit price),
+        ``ordered_on`` and ``lots`` — {lot_size: {'price': quoted unit price, 'n': lots bought}}
+        for every lot size the supplier offers — enough to track stock on order and spend.
         """
         placed = []
         for select, terms in supplier.items():
@@ -457,6 +458,10 @@ class Supplier:
 
                 price = sum(n * size * p for n, size, p
                             in zip(lots, select.order_quantity, prices)) / quantity
+                # Every lot size on offer: its quoted unit price and how many lots were bought
+                # (0 for tiers not taken). Plain int/float so str() parses with ast.literal_eval.
+                lot_detail = {int(size): {'price': float(p), 'n': int(n)}
+                              for size, p, n in zip(select.order_quantity, prices, lots)}
             else:
                 quantity, price = terms['quantity'], terms['price']
                 if quantity not in select.order_quantity:
@@ -464,6 +469,7 @@ class Supplier:
                         f'{select.name} does not sell {select.product} in lots of {quantity}; '
                         f'offers {list(select.order_quantity)}'
                     )
+                lot_detail = {int(quantity): {'price': float(price), 'n': 1}}
 
             # Actual delivery delay is drawn here, independent of the lead time quoted above,
             # then stretched by how busy the market is. Floored at 1 so a negative draw or a
@@ -484,7 +490,8 @@ class Supplier:
                            env.clock))
             placed.append({'supplier': select.name, 'product': select.product,
                            'quantity': quantity, 'unit_price': price,
-                           'cost': quantity * price, 'ordered_on': env.clock})
+                           'cost': quantity * price, 'ordered_on': env.clock,
+                           'lots': lot_detail})
 
         return placed
     
