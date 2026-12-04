@@ -8,7 +8,7 @@ SCALER_DIR = Path(__file__).resolve().parent
 PRODUCTS = ['FOODS_1', 'FOODS_2', 'FOODS_3', 'HOBBIES_1', 'HOBBIES_2', 'HOUSEHOLD_1', 'HOUSEHOLD_2']
 
 # Fitted in ppo-order-model-pretrain.ipynb.
-#   input : [demand_next_14, stock, on_transit, low_price_0..2, prem_price_0..2]  PowerTransformer -> StandardScaler
+#   input : [fc_demand, stock, on_transit, low_price_0..2, prem_price_0..2]  PowerTransformer -> StandardScaler
 #   action: [low_n_0..2, prem_n_0..2]  lots ordered per supplier and tier         MinMaxScaler -> [-1, 1]
 #   reward: [-(purchase cost + price*wastage + price*unserved footfall)]          MinMaxScaler -> [-1, 0]
 pkl_file = {
@@ -50,7 +50,11 @@ class CustomScalerOrder:
         return x[0] if single else x
 
     def input_scaler(self, product, x, inverse=False):
-        """State x = [demand_next_14, stock, on_transit, low_price_0..2, prem_price_0..2], shape (9,) or (n, 9).
+        """State x = [fc_demand, stock, on_transit, low_price_0..2, prem_price_0..2], shape (9,) or (n, 9).
+
+        fc_demand = forecast total demand over the order window, forecast(window=W).sum(): in
+        pretraining the logged policy's window (TBS surge 2*lead_min + 1, newsvendor decision
+        period), in PPO training 14 days.
 
         Forward: PowerTransformer -> StandardScaler, clipped to +-clip. Inverse: back to raw units.
         """
