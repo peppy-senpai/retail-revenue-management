@@ -130,11 +130,13 @@ that day), `wastage`, `order_qty` and `order_cost` (empty on days with no order)
 1. **Data:** download the [M5 Forecasting – Accuracy](https://www.kaggle.com/competitions/m5-forecasting-accuracy/data)
    dataset from Kaggle and unzip the CSVs into `data/`. The notebooks read
    `calendar.csv`, `sell_prices.csv` and `sales_train_evaluation.csv` from there.
-2. **Environment:** Python 3.13 (the conda environment `dev_env` was used) with:
+2. **Environment:** Python 3.13 (the conda environment `dev_env` was used). Install the pinned
+   libraries with:
    ```
-   polars numpy scipy scikit-learn cvxpy torch matplotlib seaborn tqdm ipywidgets xlsxwriter openpyxl
+   pip install -r requirements.txt
    ```
-   cvxpy needs the HiGHS and Clarabel solvers. Recent cvxpy versions install both.
+   This includes the HiGHS and Clarabel solvers that cvxpy uses. For GPU training, install the
+   CUDA build of torch as noted in `requirements.txt`.
 3. **Classical policies:** run a notebook in `code/sim/` from that folder. Each writes its daily
    log to `results/`.
 4. **RL policies:** in `code/work/`, run the pretraining notebooks first (they read the classical
